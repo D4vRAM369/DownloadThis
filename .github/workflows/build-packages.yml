@@ -55,41 +55,6 @@ jobs:
           name: linux-packages
           path: dist/
 
-  # ── Flatpak ───────────────────────────────────────────────────
-  build-flatpak:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: Install Python dependencies
-        run: python -m pip install -r requirements.txt
-
-      - name: Install flatpak-builder
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y flatpak flatpak-builder appstream
-          printf '#!/usr/bin/env sh\nexit 0\n' | sudo tee /usr/bin/appstream-compose >/dev/null
-          sudo chmod +x /usr/bin/appstream-compose
-          sudo flatpak remote-add --if-not-exists flathub \
-            https://dl.flathub.org/repo/flathub.flatpakrepo
-          sudo flatpak install -y flathub \
-            org.freedesktop.Platform//24.08 \
-            org.freedesktop.Sdk//24.08
-
-      - name: Build Flatpak
-        run: bash packaging/build-flatpak.sh
-
-      - name: Upload Flatpak artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: flatpak-bundle
-          path: dist/*.flatpak
-
   # ── Windows: NSIS setup.exe · MSI · PortableApp zip ──────────
   build-windows:
     # windows-latest is moving to Windows Server 2025 in 2026, where NSIS is not preinstalled.
@@ -125,7 +90,7 @@ jobs:
   # ── GitHub Release ────────────────────────────────────────────
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [build-linux, build-flatpak, build-windows]
+    needs: [build-linux, build-windows]
     runs-on: ubuntu-22.04
     steps:
       - name: Download all artifacts
