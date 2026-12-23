@@ -84,7 +84,7 @@ STRICT_URL_RE = re.compile(
     r"""(?ix)
     \b(
       (?:https?://|www\.)
-      [a-z0-9][a-z0-9.-]+\.[a-z]{2,}
+      [a-z0-9][a-z0-9.-]*\.[a-z]{2,}   # * (no +): admite x.com, t.co
       (?:/[^\s<>"']*)?
     )
     """
@@ -107,14 +107,27 @@ ALREADY_DL_RE     = re.compile(r'\[download\] (.+) has already been downloaded')
 DANGEROUS_FLAGS = frozenset({
     "--exec", "--exec-before-download", "--exec-after-download",
     "--batch-file", "--config-location", "--config-locations",
-    "--load-info-json",
+    "--load-info-json", "--netrc-cmd", "--plugin-dirs",
 })
+# Opciones legítimas que son prefijo de una peligrosa (--netrc → --netrc-cmd)
+SAFE_PREFIX_FLAGS = frozenset({"--netrc"})
 
 
 def is_dangerous_ytdlp_arg(token: str) -> bool:
     """Return True when a yt-dlp arg can execute/read host-controlled inputs."""
     flag = (token or "").split("=", 1)[0].lower()
-    return flag in DANGEROUS_FLAGS
+    if flag.startswith("--"):
+        # yt-dlp acepta abreviaturas únicas (--exec-befo = --exec-before-download)
+        if flag in SAFE_PREFIX_FLAGS or len(flag) < 3:
+            return False
+        return any(d.startswith(flag) for d in DANGEROUS_FLAGS)
+    # -a es el alias corto de --batch-file, también pegado: -a/ruta
+    # ponytail: no detecta grupos de cortos (-xa FILE); para eso, allowlist en v1.2
+    return flag.startswith("-a")
+
+
+def is_video_mode(value: str) -> bool:
+    return (value or "").strip().lower() in {"video", "vídeo"}
 
 
 def strip_format_args(tokens):
@@ -187,14 +200,14 @@ def parse_progress_line(line: str):
 
 
 def extract_urls(text: str):
-    urls = set()
+    urls = {}  # dict: sin duplicados y conservando el orden de pegado
     for m in STRICT_URL_RE.finditer(text or ""):
         u = m.group(1).strip().rstrip(').,;')
-        urls.add(u)
+        urls[u] = None
     for line in (text or "").splitlines():
         line = line.strip()
         if YTSEARCH_RE.fullmatch(line):
-            urls.add(line)
+            urls[line] = None
     return list(urls)
 
 
@@ -387,6 +400,9 @@ class Downloader(threading.Thread):
         try:
             total = len(self.attempts)
             for idx, variant in enumerate(self.attempts):
+                if self._stop.is_set():
+                    self.log_queue.put(f"[*] Detenido: {self.url}\n")
+                    break
                 self._variant_index = idx
                 cmd_tokens = variant["cmd"] if isinstance(variant, dict) else variant
                 self.log_queue.put(f"[*] Intento {idx+1}/{total}…\n")
@@ -394,6 +410,9 @@ class Downloader(threading.Thread):
                 if rc == 0 and not saw_413:
                     self.log_queue.put(f"[OK] Descarga completada: {self.url}\n")
                     self._success = True
+                    break
+                elif self._stop.is_set():
+                    self.log_queue.put(f"[*] Detenido: {self.url}\n")
                     break
                 elif self._fatal_error:
                     self.log_queue.put(f"[ERROR] Error de postprocesado en intento {idx+1}: "
@@ -976,7 +995,7 @@ class App(BaseTk):
         self.quality_var      = tk.StringVar(value=self.cfg.get("audio_quality", "0"))
         self.media_type_var   = tk.StringVar(value=self.cfg.get("media_type", "audio"))
         audio_format          = self.cfg.get("audio_format", "mp3")
-        self.format_var       = tk.StringVar(value="mp4" if self.media_type_var.get().lower() == "video" else audio_format)
+        self.format_var       = tk.StringVar(value="mp4" if is_video_mode(self.media_type_var.get()) else audio_format)
         self.browser_var      = tk.StringVar(value=self.cfg.get("browser_cookies", "none"))
         self.template_var     = tk.StringVar(value=self.cfg.get("output_template", "%(title)s.%(ext)s"))
         self.playlist_var     = tk.BooleanVar(value=self.cfg.get("playlist", False))
@@ -1685,7 +1704,7 @@ class App(BaseTk):
     def _on_media_type_changed(self, *_):
         if not hasattr(self, "format_combo"):
             return
-        if self.media_type_var.get().lower() == "vídeo":
+        if is_video_mode(self.media_type_var.get()):
             self.format_var.set("mp4")
             self.format_combo.configure(values=["mp4"])
         else:
@@ -1775,7 +1794,7 @@ class App(BaseTk):
         fmt      = self.format_var.get().strip()   or "mp3"
         q        = self.quality_var.get().strip()  or "0"
         template = self.template_var.get().strip() or "%(title)s.%(ext)s"
-        is_video = self.media_type_var.get().lower() in {"video", "vídeo"}
+        is_video = is_video_mode(self.media_type_var.get())
         if is_video:
             cmd = [YTDLP_CMD, "-f", "bestvideo*+bestaudio/best",
                    "--merge-output-format", "mp4",
@@ -1955,7 +1974,7 @@ class App(BaseTk):
                 self.after(100, next_download)
 
             if not self.ffmpeg_available:
-                self._log_line("[ERROR] ffmpeg no encontrado — necesario para extraer audio. Instálalo y reinicia.\n", "error")
+                self._log_line("[ERROR] ffmpeg no encontrado — necesario para audio y vídeo. Instálalo y reinicia.\n", "error")
                 self._set_item_status(url, "error")
                 self.after(0, next_download)
                 return
@@ -2082,6 +2101,8 @@ class App(BaseTk):
             for entry in entries:
                 url    = entry.get("url", "").strip()
                 status = entry.get("status", "pending")
+                if status not in {"ok", "error"}:
+                    status = "pending"  # "downloading" de una sesión cerrada a medias
                 if not url or url in self.urls:
                     continue
                 self.urls.append(url)

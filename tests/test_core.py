@@ -21,6 +21,15 @@ class UrlExtractionTests(unittest.TestCase):
         self.assertEqual(extract_urls("ytsearch3: massive attack teardrop"),
                          ["ytsearch3: massive attack teardrop"])
 
+    def test_accepts_single_letter_domains(self):
+        self.assertEqual(extract_urls("https://x.com/u/status/1 y https://t.co/abc"),
+                         ["https://x.com/u/status/1", "https://t.co/abc"])
+
+    def test_keeps_paste_order_without_duplicates(self):
+        text = "https://a.com/3\nhttps://a.com/1\nhttps://a.com/2\nhttps://a.com/1"
+        self.assertEqual(extract_urls(text),
+                         ["https://a.com/3", "https://a.com/1", "https://a.com/2"])
+
 
 class ProgressParserTests(unittest.TestCase):
     def test_parses_detailed_download_line(self):
@@ -49,6 +58,20 @@ class ExtraArgsSecurityTests(unittest.TestCase):
     def test_blocks_exact_dangerous_flags(self):
         with self.assertRaises(ValueError):
             parse_safe_extra_args("--exec echo-pwned")
+
+    def test_blocks_abbreviated_dangerous_flags(self):
+        # yt-dlp (optparse) acepta prefijos únicos: --exec-befo == --exec-before-download
+        for arg in ("--exec-befo 'echo x'", "--batch-f /etc/passwd", "--config-loc /tmp/c"):
+            with self.assertRaises(ValueError, msg=arg):
+                parse_safe_extra_args(arg)
+
+    def test_blocks_other_code_execution_flags(self):
+        for arg in ("--netrc-cmd 'echo x'", "--plugin-dirs /tmp/p", "-a /etc/passwd", "-a/etc/passwd"):
+            with self.assertRaises(ValueError, msg=arg):
+                parse_safe_extra_args(arg)
+
+    def test_allows_legit_flag_that_prefixes_dangerous_one(self):
+        self.assertEqual(parse_safe_extra_args("--netrc -4"), ["--netrc", "-4"])
 
     def test_blocks_equals_form_dangerous_flags(self):
         with self.assertRaises(ValueError):
@@ -108,6 +131,13 @@ class MediaCommandTests(unittest.TestCase):
         self.assertNotIn("--audio-quality", cmd)
 
 
+class MediaModeTests(unittest.TestCase):
+    def test_video_mode_accepts_both_spellings(self):
+        for v in ("Vídeo", "vídeo", "video", "Video"):
+            self.assertTrue(app_module.is_video_mode(v), v)
+        self.assertFalse(app_module.is_video_mode("Audio"))
+
+
 class DownloaderRetryTests(unittest.TestCase):
     def test_postprocessing_error_stops_retries(self):
         calls = []
@@ -116,6 +146,20 @@ class DownloaderRetryTests(unittest.TestCase):
             def _run_one(self, cmd_tokens):
                 calls.append(cmd_tokens)
                 self._fatal_error = True
+                return 1, False
+
+        d = FakeDownloader("u", "/tmp", [["a"], ["b"], ["c"]],
+                           app_module.queue.Queue(), lambda *a: None)
+        d.run()
+        self.assertEqual(len(calls), 1)
+
+    def test_stop_prevents_next_variant(self):
+        calls = []
+
+        class FakeDownloader(app_module.Downloader):
+            def _run_one(self, cmd_tokens):
+                calls.append(cmd_tokens)
+                self.stop()          # usuario pulsa Detener durante el intento 1
                 return 1, False
 
         d = FakeDownloader("u", "/tmp", [["a"], ["b"], ["c"]],
