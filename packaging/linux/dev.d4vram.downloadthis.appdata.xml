@@ -44,6 +44,11 @@
   </provides>
 
   <releases>
+    <release version="1.1.1" date="2026-12-23">
+      <description>
+        <p>Fixes video downloads that saved only audio, the Stop button, x.com links and queue order.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-09-24">
       <description>
         <p>Added automatic MP4 video downloads and consent-based yt-dlp updates.</p>

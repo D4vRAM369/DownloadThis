@@ -6,7 +6,7 @@ Unicode True
 !define APP_NAME        "DownloadThis"
 !define APP_ID          "dev.d4vram.downloadthis"
 !ifndef APP_VERSION
-!define APP_VERSION     "1.1.0"
+!define APP_VERSION     "1.1.1"
 !endif
 !define APP_PUBLISHER   "D4vRAM"
 !define APP_URL         "https://github.com/D4vRAM369/downloadthis"

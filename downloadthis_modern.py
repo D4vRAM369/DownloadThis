@@ -4,7 +4,7 @@
 downloadthis_modern — GUI para yt-dlp  |  Diseño vintage P2P (XP Luna)
 """
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 import os, re, sys, json, queue, shlex, signal, subprocess, threading, webbrowser
 from pathlib import Path

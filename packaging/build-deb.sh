@@ -49,7 +49,7 @@ Depends: python3 (>= 3.10), ffmpeg, python3-tk
 Recommends: aria2
 Maintainer: D4vRAM <d4vram369@github.com>
 Homepage: https://github.com/D4vRAM369/downloadthis
-Description: audio downloader GUI for yt-dlp
+Description: audio and video downloader GUI for yt-dlp
  DownloadThis Pro is a graphical interface for yt-dlp. Extract audio
  from YouTube, SoundCloud and 1000+ sites. Supports mp3, flac, opus,
  m4a and wav. Features a download queue with real-time progress bars,

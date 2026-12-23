@@ -1,5 +1,5 @@
 Name:           downloadthis
-Version:        1.1.0
+Version:        1.1.1
 Release:        1%{?dist}
 Summary:        Audio downloader GUI for yt-dlp with a vintage XP/P2P interface
 License:        MIT
@@ -57,5 +57,8 @@ chmod 755 %{buildroot}/usr/bin/downloadthis
 /usr/share/licenses/%{name}/LICENSE
 
 %changelog
+* Wed Dec 23 2026 D4vRAM <d4vram369@github.com> - 1.1.1-1
+- Fix video mode downloading audio only, Stop button and x.com URLs
+
 * Thu Sep 24 2026 D4vRAM <d4vram369@github.com> - 1.1.0-1
 - Add consent-based yt-dlp updates and automatic MP4 video mode

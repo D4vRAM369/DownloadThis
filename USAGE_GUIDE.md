@@ -148,6 +148,8 @@ También puedes escribir la ruta directamente en el campo de texto.
 `0` = mejor calidad (archivo más grande). `9` = peor calidad (archivo más pequeño).  
 **Recomendado: `0`**
 
+**Tipo: Audio o Vídeo.** En modo **Vídeo** la app descarga la mejor calidad de imagen y sonido y la une en **MP4**. En ese modo no se usan el formato ni la calidad de audio. Cualquier `-f` que haya en Args extra (por ejemplo, el de **No-DASH**) se ignora y el log lo avisa, porque convertiría la descarga en solo audio.
+
 ### 3.3 Guardar configuración
 
 Click en **💾 Guardar Configuración** en el panel derecho.  
@@ -161,9 +163,9 @@ Se guarda en `~/.config/downloadthis/config.json`.
 
 ```
 1. Copia la URL en el navegador  (Ctrl+C)
-2. En la app → click "📋 Pegar URL"  (o Ctrl+V)
+2. En la app → click "Pegar URL"  (o Ctrl+V)
 3. La URL aparece en la cola con estado "En cola"
-4. Click "▼ DESCARGAR TODO"
+4. Click "DESCARGAR TODO"
 ```
 
 ### ¿Qué ves en la cola?
@@ -213,7 +215,7 @@ https://www.youtube.com/watch?v=xxx&list=PLxxxxx...
 https://www.youtube.com/playlist?list=PLxxxxx...
 ```
 
-**Paso 4 — Click "▼ DESCARGAR TODO"**
+**Paso 4 — Click "DESCARGAR TODO"**
 
 La cola muestra el progreso global con sub-filas por cada elemento:
 ```
@@ -328,7 +330,7 @@ Añade headers HTTP que simulan un navegador real y activa cookies de Firefox au
 Es idempotente: hacer click dos veces no duplica los parámetros.
 
 **◈ No-DASH** — Úsalo si la extracción falla, sale corrupta o yt-dlp elige un flujo problemático.
-Fuerza un formato sin DASH manifest (protocolo alternativo de streaming).
+Fuerza un formato sin DASH manifest (protocolo alternativo de streaming). Solo afecta al modo **Audio**.
 
 > Estos botones modifican el campo **Args extra**. Para que sean permanentes, click en **💾 Guardar Configuración**.
 
@@ -373,6 +375,7 @@ La cola también se **auto-guarda al cerrar** la app y se **restaura automática
 | Descarga muy lenta | Servidor limita velocidad | Añade en Args extra: `--concurrent-fragments 4` |
 | Playlist procesa solo 1 elemento | Checkbox desactivado | Marca **☐ Descargar Playlist completa** |
 | App no arranca | yt-dlp o ffmpeg no instalados | `pip install -U yt-dlp` · `sudo apt install ffmpeg` |
+| `Supported filetypes for thumbnail embedding are: …` | Se descargó un `.webm` de solo audio por un `-f` en Args extra (v1.1.0) | Actualiza a v1.1.1 o vacía **Args extra** |
 | Cookies no funcionan | Expiradas o mal exportadas | Renueva las cookies siguiendo la [sección 6](#6-cookies-para-sitios-con-login) |
 
 ### Ver los logs completos

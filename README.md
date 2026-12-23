@@ -5,7 +5,7 @@
 <img width="400" height="400" alt="DownloadThis icono" src="https://github.com/user-attachments/assets/9020af70-4372-49b5-b0b7-c2cabeb311cf" />
 
 
-**GUI para yt-dlp — extrae audio y vídeo de YouTube, SoundCloud y 1000+ sitios, sin complicaciones**
+**GUI para yt-dlp — descarga audio y vídeo de YouTube, SoundCloud y 1000+ sitios, sin complicaciones**
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![yt-dlp](https://img.shields.io/badge/yt--dlp-latest-red?style=flat-square)](https://github.com/yt-dlp/yt-dlp)
@@ -39,7 +39,7 @@ _Como luce DownloadThis!_
 ## Características
 
 - **Cola de descargas** con barra de progreso por elemento, velocidad y ETA en tiempo real
-- **Formatos**: mp3, mp4, m4a, flac, opus, wav y todo lo que soporte yt-dlp
+- **Modo audio o vídeo**: audio en mp3, m4a, flac, opus o wav; vídeo con la mejor calidad unida en MP4
 - **Calidad configurable** (0–9 para audio)
 - **Soporte de cookies** de navegador (Brave, Firefox, Chrome) para sitios con login
 - **Descarga de playlists** completas con un toggle
@@ -100,9 +100,10 @@ python3 downloadthis_modern.py
 
 ```
 1. Copia una URL (Ctrl+C en el navegador)
-2. En la app → "📋 Pegar URL"  o Ctrl+V
-3. Elige la carpeta de destino con "📁 Destino"
-4. Click "▼ DESCARGAR TODO"
+2. En la app → "Pegar URL"  o Ctrl+V
+3. Elige la carpeta de destino con "Destino"
+4. Elige Audio o Vídeo en Opciones
+5. Click "DESCARGAR TODO"
 ```
 
 Para instrucciones completas, cookies, playlists y solución de problemas → **[USAGE_GUIDE.md](USAGE_GUIDE.md)**
@@ -113,7 +114,7 @@ Para instrucciones completas, cookies, playlists y solución de problemas → **
 
 ```
 downloadthis/
-├── downloadthis_modern.py     # App completa (~1800 líneas)
+├── downloadthis_modern.py     # App completa (~2150 líneas)
 ├── requirements.txt           # Dependencias pip
 ├── pyproject.toml             # Build metadata
 ├── README.md
@@ -134,7 +135,9 @@ Packaging nativo para Linux (`.desktop`) y Windows (NSIS/WiX) en `packaging/`.
 ## Roadmap
 
 - **v1.0**: extracción de audio local con `yt-dlp`
-- **v1.1/v1.2**: modo audio + vídeo **(implementado en v1.1.0)** cuando exista selector dedicado, comandos separados y tests propios
+- **v1.1**: modo vídeo (MP4) y actualizaciones de yt-dlp con verificación SHA-256
+- **v1.1.1**: correcciones (vídeo que bajaba solo audio, botón Detener, enlaces de x.com)
+- **v1.2**: robustez y diagnóstico — Args extra por modo, allowlist de argumentos, panel de diagnóstico, reintentar solo fallidos
 
 ---
 
@@ -161,7 +164,7 @@ MIT — úsalo, modifícalo, compártelo. Un crédito siempre se agradece.
 
 # DownloadThis
 
-**GUI for yt-dlp — extract audio&video from YouTube, SoundCloud and 1000+ sites, without the hassle**
+**GUI for yt-dlp — download audio and video from YouTube, SoundCloud and 1000+ sites, without the hassle**
 
 </div>
 
@@ -184,7 +187,7 @@ _How it looks DownloadThis!_
 ## Features
 
 - **Download queue** with per-item progress bar, real-time speed and ETA
-- **Formats**: mp3, mp4, m4a, flac, opus, wav and anything yt-dlp supports
+- **Audio or video mode**: audio as mp3, m4a, flac, opus or wav; video at best quality merged into MP4
 - **Configurable quality** (0–9 for audio)
 - **Browser cookie support** (Brave, Firefox, Chrome) for sites requiring login
 - **Full playlist download** with a single toggle
@@ -245,9 +248,10 @@ python3 downloadthis_modern.py
 
 ```
 1. Copy a URL (Ctrl+C in your browser)
-2. In the app → "📋 Pegar URL"  or Ctrl+V
-3. Choose destination folder with "📁 Destino"
-4. Click "▼ DESCARGAR TODO"
+2. In the app → "Pegar URL"  or Ctrl+V
+3. Choose destination folder with "Destino"
+4. Pick Audio or Vídeo in the options
+5. Click "DESCARGAR TODO"
 ```
 
 For full instructions, cookies, playlists, and troubleshooting → **[USAGE_GUIDE.md](USAGE_GUIDE.md)**
@@ -258,7 +262,7 @@ For full instructions, cookies, playlists, and troubleshooting → **[USAGE_GUID
 
 ```
 downloadthis/
-├── downloadthis_modern.py     # Full app (~1800 lines)
+├── downloadthis_modern.py     # Full app (~2150 lines)
 ├── requirements.txt           # pip dependencies
 ├── pyproject.toml             # Build metadata
 ├── README.md
