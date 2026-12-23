@@ -59,7 +59,7 @@ class ExtraArgsSecurityTests(unittest.TestCase):
 
 
 class MediaCommandTests(unittest.TestCase):
-    def _app(self, media_type, fmt):
+    def _app(self, media_type, fmt, extra=""):
         return SimpleNamespace(
             media_type_var=SimpleNamespace(get=lambda: media_type),
             format_var=SimpleNamespace(get=lambda: fmt),
@@ -67,9 +67,30 @@ class MediaCommandTests(unittest.TestCase):
             template_var=SimpleNamespace(get=lambda: "%(title)s.%(ext)s"),
             browser_var=SimpleNamespace(get=lambda: "none"),
             cookies_file_var=SimpleNamespace(get=lambda: ""),
-            extra_args_var=SimpleNamespace(get=lambda: ""),
+            extra_args_var=SimpleNamespace(get=lambda: extra),
             playlist_var=SimpleNamespace(get=lambda: False),
+            _log_line=lambda *a, **k: None,
         )
+
+    def test_video_ignores_format_from_extra_args(self):
+        # Regresión: un -f de audio en Args extra pisaba el de vídeo → .webm solo audio
+        app = self._app("Vídeo", "mp4",
+                        extra="-f 'bestaudio[protocol!=http_dash_segments]/bestaudio' -4")
+        with patch.object(app_module, "YTDLP_CMD", "yt-dlp"):
+            cmd = app_module.App._build_cmd_template(app)
+        self.assertEqual(cmd.count("-f"), 1)
+        self.assertEqual(cmd[cmd.index("-f") + 1], "bestvideo*+bestaudio/best")
+        self.assertIn("-4", cmd)
+
+    def test_video_attempts_never_force_audio_format(self):
+        base = ["yt-dlp", "-f", "bestvideo*+bestaudio/best",
+                "--merge-output-format", "mp4", "-4"]
+        app = SimpleNamespace(aria2_available=True)
+        attempts = app_module.App._build_attempts(app, base)
+        for a in attempts:
+            self.assertEqual(a["cmd"].count("-f"), 1, a["cmd"])
+            self.assertNotIn("ssap=ignore", " ".join(a["cmd"]))
+
 
     def test_audio_keeps_extraction_options(self):
         with patch.object(app_module, "YTDLP_CMD", "yt-dlp"):
@@ -85,6 +106,27 @@ class MediaCommandTests(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--merge-output-format") + 1], "mp4")
         self.assertNotIn("--extract-audio", cmd)
         self.assertNotIn("--audio-quality", cmd)
+
+
+class DownloaderRetryTests(unittest.TestCase):
+    def test_postprocessing_error_stops_retries(self):
+        calls = []
+
+        class FakeDownloader(app_module.Downloader):
+            def _run_one(self, cmd_tokens):
+                calls.append(cmd_tokens)
+                self._fatal_error = True
+                return 1, False
+
+        d = FakeDownloader("u", "/tmp", [["a"], ["b"], ["c"]],
+                           app_module.queue.Queue(), lambda *a: None)
+        d.run()
+        self.assertEqual(len(calls), 1)
+
+    def test_postprocessing_line_detection(self):
+        self.assertTrue(app_module.is_fatal_ytdlp_line(
+            "ERROR: Postprocessing: Supported filetypes for thumbnail embedding are: mp3"))
+        self.assertFalse(app_module.is_fatal_ytdlp_line("ERROR: HTTP Error 403: Forbidden"))
 
 
 if __name__ == "__main__":

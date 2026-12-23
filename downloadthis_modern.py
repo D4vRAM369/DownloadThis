@@ -117,6 +117,29 @@ def is_dangerous_ytdlp_arg(token: str) -> bool:
     return flag in DANGEROUS_FLAGS
 
 
+def strip_format_args(tokens):
+    """Quita -f/--format (y su valor) de una lista de tokens de yt-dlp.
+    En yt-dlp gana el último -f, así que uno de audio en Args extra
+    convertiría una descarga de vídeo en solo audio."""
+    out, skip = [], False
+    for t in tokens:
+        if skip:
+            skip = False
+            continue
+        if t in ("-f", "--format"):
+            skip = True
+            continue
+        if t.startswith("--format="):
+            continue
+        out.append(t)
+    return out
+
+
+def is_fatal_ytdlp_line(line: str) -> bool:
+    """Errores que reintentar con otra variante de red no arregla."""
+    return line.lstrip().startswith("ERROR: Postprocessing")
+
+
 def parse_safe_extra_args(user_args: str):
     tokens = shlex.split(user_args or "")
     blocked = [t for t in tokens if is_dangerous_ytdlp_arg(t)]
@@ -283,6 +306,7 @@ class Downloader(threading.Thread):
         self._stop = threading.Event()
         self._success = False
         self._variant_index = 0
+        self._fatal_error = False
 
     def _run_one(self, cmd_tokens):
         saw_413 = False
@@ -299,6 +323,8 @@ class Downloader(threading.Thread):
                 line = raw_line.lstrip("\r")
                 if "HTTP Error 413" in line or "Request Entity Too Large" in line:
                     saw_413 = True
+                if is_fatal_ytdlp_line(line):
+                    self._fatal_error = True
                 progress_info = parse_progress_line(line.strip())
                 if progress_info and progress_info.percent is not None:
                     self.log_queue.put(("progress_detailed", self.url, progress_info))
@@ -368,6 +394,10 @@ class Downloader(threading.Thread):
                 if rc == 0 and not saw_413:
                     self.log_queue.put(f"[OK] Descarga completada: {self.url}\n")
                     self._success = True
+                    break
+                elif self._fatal_error:
+                    self.log_queue.put(f"[ERROR] Error de postprocesado en intento {idx+1}: "
+                                       "reintentar no lo arregla. Revisa Args extra/formato.\n")
                     break
                 else:
                     motivo = "detectado 413" if saw_413 else f"rc={rc}"
@@ -1598,7 +1628,7 @@ class App(BaseTk):
             "--retries", "infinite", "--fragment-retries", "infinite",
             "--concurrent-fragments", "1", "-4",
             "--user-agent", "Mozilla/5.0",
-            "--extractor-args", "youtube:player_client=web,ssap=ignore",
+            "--extractor-args", "youtube:player_client=web",
         ]
         before = (self.extra_args_var.get() or "").strip()
         new_string = self._apply_extra_args_delta(pieces, preview=True)
@@ -1745,7 +1775,8 @@ class App(BaseTk):
         fmt      = self.format_var.get().strip()   or "mp3"
         q        = self.quality_var.get().strip()  or "0"
         template = self.template_var.get().strip() or "%(title)s.%(ext)s"
-        if self.media_type_var.get().lower() in {"video", "vídeo"}:
+        is_video = self.media_type_var.get().lower() in {"video", "vídeo"}
+        if is_video:
             cmd = [YTDLP_CMD, "-f", "bestvideo*+bestaudio/best",
                    "--merge-output-format", "mp4",
                    "--embed-thumbnail", "--embed-metadata", "-o", template]
@@ -1785,6 +1816,12 @@ class App(BaseTk):
                     _mb.showerror("Args extra inválidos",
                                   "Revisa comillas y espacios en Args extra.")
                 raise exc
+            if is_video:
+                clean = strip_format_args(tokens)
+                if clean != tokens:
+                    self._log_line("[*] Modo vídeo: ignorado -f de Args extra "
+                                   "(forzaría solo audio).\n", "info")
+                tokens = clean
             cmd.extend(tokens)
         if self.playlist_var.get():
             cmd.extend(["--yes-playlist", "--ignore-errors"])
@@ -1801,14 +1838,17 @@ class App(BaseTk):
                               "delta_remove": list(rm  or [])})
 
         add_v(list(base_cmd))
-        dash   = ["-f", "bestaudio[protocol!=http_dash_segments]/bestaudio"]
+        # En vídeo no se fuerza -f de audio: pisaría bestvideo*+bestaudio
+        is_video = "--merge-output-format" in base_cmd
+        dash   = [] if is_video else ["-f", "bestaudio[protocol!=http_dash_segments]/bestaudio"]
         chunk  = dash   + ["--http-chunk-size", "10M"]
         prefer = chunk  + ["--hls-prefer-ffmpeg"]
-        web    = prefer + ["--extractor-args", "youtube:player_client=web,ssap=ignore",
+        web    = prefer + ["--extractor-args", "youtube:player_client=web",
                            "--user-agent", "Mozilla/5.0"]
         aria   = web    + ["--external-downloader", "aria2c",
                            "--external-downloader-args", "-x2 -k1M"]
-        add_v(list(base_cmd) + dash,   dash)
+        if dash:
+            add_v(list(base_cmd) + dash, dash)
         add_v(list(base_cmd) + chunk,  chunk)
         add_v(list(base_cmd) + prefer, prefer)
         add_v(list(base_cmd) + web,    web)
