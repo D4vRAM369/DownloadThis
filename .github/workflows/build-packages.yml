@@ -102,6 +102,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: DownloadThis ${{ github.ref_name }}
           # Solo los paquetes de primer nivel: dist/** subía también la carpeta
           # onedir de PyInstaller (~940 archivos) y GitHub cortaba por rate limit.
           files: |
